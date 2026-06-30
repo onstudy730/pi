@@ -37,4 +37,15 @@ export const faceService = {
    * @returns {Promise}
    */
   deleteEncoding: (encodingId) => api.delete(`/face/encodings/${encodingId}`),
+
+  /**
+   * Admin: upload a face photo to enroll a specific employee.
+   * @param {string} userId
+   * @param {FormData} formData
+   * @returns {Promise}
+   */
+  enrollForUser: (userId, formData) =>
+    api.post(`/face/${userId}/encode`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
 };

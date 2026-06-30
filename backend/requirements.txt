@@ -4,6 +4,7 @@ sqlalchemy[asyncio]
 asyncpg
 alembic
 pydantic
+email-validator
 pydantic-settings
 python-jose[cryptography]
 passlib[bcrypt]
@@ -16,3 +17,4 @@ pytest
 pytest-asyncio
 httpx
 python-dateutil
+openpyxl

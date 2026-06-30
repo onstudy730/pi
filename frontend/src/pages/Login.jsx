@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import Button from '../components/ui/Button';
-import Input from '../components/ui/Input';
 
 const Login = () => {
   const { login } = useAuth();
@@ -18,49 +16,78 @@ const Login = () => {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/dashboard');
+      navigate('/overview');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Échec de la connexion');
+      const detail = err.response?.data?.detail;
+      const msg = Array.isArray(detail) ? detail[0]?.msg : detail;
+      setError(msg || 'Login failed. Check your credentials.');
     } finally {
       setLoading(false);
     }
   };
 
+  const fill = (e, p) => { setEmail(e); setPassword(p); };
+
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Connexion</h2>
+      <div className="mb-8">
+        <div className="w-10 h-10 rounded-[10px] bg-teal flex items-center justify-center mb-4">
+          <span className="text-white font-bold text-base">F</span>
+        </div>
+        <h1 className="text-2xl font-bold text-ink">Sign in to FaceAttend</h1>
+        <p className="text-sm text-muted mt-1">HR · Roster</p>
+      </div>
+
       {error && (
-        <div className="bg-red-50 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-ctrl bg-danger-tint text-danger-text text-sm">
           {error}
         </div>
       )}
+
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Input
-          label="Email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="vous@exemple.com"
-          required
-        />
-        <Input
-          label="Mot de passe"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-          required
-        />
-        <Button type="submit" loading={loading} className="w-full">
-          Se connecter
-        </Button>
+        <div>
+          <label className="text-xs font-semibold text-muted block mb-1.5">Email</label>
+          <input
+            type="email" value={email} onChange={e => setEmail(e.target.value)}
+            placeholder="you@company.com" required autoComplete="email"
+            className="w-full px-3 py-2.5 rounded-ctrl border border-border bg-card text-sm text-ink placeholder:text-faint"
+          />
+        </div>
+        <div>
+          <label className="text-xs font-semibold text-muted block mb-1.5">Password</label>
+          <input
+            type="password" value={password} onChange={e => setPassword(e.target.value)}
+            placeholder="••••••••" required autoComplete="current-password"
+            className="w-full px-3 py-2.5 rounded-ctrl border border-border bg-card text-sm text-ink placeholder:text-faint"
+          />
+        </div>
+        <button
+          type="submit" disabled={loading}
+          className="w-full py-2.5 rounded-ctrl bg-teal text-white font-semibold text-sm hover:bg-teal/90 disabled:opacity-60 transition-colors"
+        >
+          {loading ? 'Signing in…' : 'Sign in'}
+        </button>
       </form>
-      <p className="text-center text-sm text-gray-500 mt-6">
-        Pas encore de compte ?{' '}
-        <Link to="/register" className="text-primary-600 hover:underline">
-          S&apos;inscrire
-        </Link>
-      </p>
+
+      <div className="mt-6 pt-5 border-t border-border">
+        <p className="text-xs text-faint text-center mb-3">Demo accounts</p>
+        <div className="space-y-1.5">
+          {[
+            ['admin@faceattend.com', 'Admin@1234!', 'Admin — Rania Mansour'],
+            ['sarah.chen@faceattend.com', 'Employee@1234!', 'Employee — Sarah Chen'],
+          ].map(([e, p, label]) => (
+            <button
+              key={e}
+              type="button"
+              onClick={() => fill(e, p)}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-ctrl border border-border hover:border-teal hover:bg-teal-tint text-left transition-colors group"
+            >
+              <span className="text-xs font-medium text-ink">{label}</span>
+              <span className="font-mono text-[10px] text-faint group-hover:text-teal">{e}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

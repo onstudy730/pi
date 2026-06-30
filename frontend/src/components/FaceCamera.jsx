@@ -1,80 +1,58 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useFaceCamera } from '../hooks/useFaceCamera';
+import React, { useState } from 'react';
+import FaceTracker from './FaceTracker';
+import { faceService } from '../services/faceService';
 import { attendanceService } from '../services/attendanceService';
 import { useAuth } from '../hooks/useAuth';
 import Button from './ui/Button';
-import Spinner from './ui/Spinner';
 
-const FaceCamera = () => {
-  const { videoRef, canvasRef, result, loading, error, startCamera, stopCamera, capture } =
-    useFaceCamera();
+const FaceCamera = ({ onCheckIn }) => {
   const { user } = useAuth();
-  const [cameraStarted, setCameraStarted] = useState(false);
-  const [checkinResult, setCheckinResult] = useState(null);
   const [recognitionResult, setRecognitionResult] = useState(null);
+  const [checkinResult, setCheckinResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    return () => stopCamera();
-  }, []);
-
-  const handleStartCamera = async () => {
-    await startCamera();
-    setCameraStarted(true);
-  };
-
-  const handleCapture = async () => {
+  const handleCapture = async (blob) => {
+    setLoading(true);
+    setError(null);
+    setRecognitionResult(null);
+    setCheckinResult(null);
     try {
-      const result = await capture();
-      setRecognitionResult(result);
-      setCheckinResult(null);
-    } catch {
-      console.error('Capture failed');
+      const formData = new FormData();
+      formData.append('file', blob, 'capture.jpg');
+      const response = await faceService.recognize(formData);
+      const data = response.data;
+      setRecognitionResult(data);
+      if (data.recognized) {
+        const checkinResponse = await attendanceService.checkIn(data.user_id, 'FACE');
+        setCheckinResult(checkinResponse.data);
+        if (onCheckIn) onCheckIn(checkinResponse.data);
+      }
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || 'Erreur');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleCheckIn = async () => {
-    if (!recognitionResult?.recognized && !user?.id) return;
+  const handleManualCheckIn = async () => {
+    if (!user?.id) return;
     try {
-      const userId = recognitionResult?.recognized
-        ? recognitionResult.user_id
-        : user.id;
-      const response = await attendanceService.checkIn(userId, 'FACE');
+      const response = await attendanceService.checkIn(user.id, 'MANUAL');
       setCheckinResult(response.data);
+      if (onCheckIn) onCheckIn(response.data);
     } catch (err) {
-      setCheckinResult({ error: err.response?.data?.detail || 'Check-in échoué' });
+      setError(err.response?.data?.detail || 'Check-in échoué');
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="relative bg-black rounded-xl overflow-hidden max-w-lg mx-auto">
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          playsInline
-          className="w-full h-auto"
-        />
-        <canvas ref={canvasRef} className="hidden" />
-        {!cameraStarted && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-900 bg-opacity-50">
-            <Button onClick={handleStartCamera}>Démarrer la caméra</Button>
-          </div>
-        )}
-      </div>
+      <FaceTracker onCapture={handleCapture} onError={setError} />
 
-      <div className="flex justify-center gap-4">
-        {cameraStarted && (
-          <>
-            <Button onClick={handleCapture} loading={loading} disabled={loading}>
-              Capturer
-            </Button>
-            <Button variant="secondary" onClick={stopCamera}>
-              Arrêter la caméra
-            </Button>
-          </>
-        )}
-      </div>
+      {loading && (
+        <div className="text-center text-gray-500">Analyse en cours...</div>
+      )}
 
       {error && (
         <div className="bg-red-50 text-red-700 px-4 py-3 rounded-lg text-sm text-center">
@@ -82,31 +60,26 @@ const FaceCamera = () => {
         </div>
       )}
 
-      {recognitionResult && (
-        <div
-          className={`rounded-xl p-6 text-center ${
-            recognitionResult.recognized
-              ? 'bg-green-50 border border-green-200'
-              : 'bg-yellow-50 border border-yellow-200'
-          }`}
-        >
+      {recognitionResult && !loading && (
+        <div className={`rounded-xl p-6 text-center ${
+          recognitionResult.recognized
+            ? 'bg-green-50 border border-green-200'
+            : 'bg-yellow-50 border border-yellow-200'
+        }`}>
           {recognitionResult.recognized ? (
             <>
               <p className="text-lg font-semibold text-green-800">
                 Bienvenue, {recognitionResult.user_name}
               </p>
               <p className="text-sm text-green-600 mt-1">
-                Confiance : {((recognitionResult.confidence || 0) * 100).toFixed(1)}%
+                Confiance: {((recognitionResult.confidence || 0) * 100).toFixed(1)}%
               </p>
-              <Button className="mt-4" onClick={handleCheckIn}>
-                Pointer ma présence
-              </Button>
             </>
           ) : (
             <>
               <p className="text-lg text-yellow-800">{recognitionResult.message}</p>
               {user && (
-                <Button className="mt-4" onClick={handleCheckIn}>
+                <Button className="mt-4" onClick={handleManualCheckIn}>
                   Pointer manuellement
                 </Button>
               )}
@@ -116,13 +89,11 @@ const FaceCamera = () => {
       )}
 
       {checkinResult && (
-        <div
-          className={`rounded-xl p-4 text-center ${
-            checkinResult.error
-              ? 'bg-red-50 text-red-700'
-              : 'bg-green-50 text-green-700'
-          }`}
-        >
+        <div className={`rounded-xl p-4 text-center ${
+          checkinResult.error
+            ? 'bg-red-50 text-red-700'
+            : 'bg-green-50 text-green-700'
+        }`}>
           {checkinResult.error || 'Pointage enregistré avec succès !'}
         </div>
       )}

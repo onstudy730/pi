@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class UserCreateRequest(BaseModel):
@@ -22,6 +22,13 @@ class UserCreateRequest(BaseModel):
     password: str = Field(..., min_length=8, max_length=128)
     role: str = Field(default="USER")
     department: Optional[str] = Field(default=None, max_length=100)
+
+    @field_validator("role")
+    @classmethod
+    def validate_role(cls, v: str) -> str:
+        if v.upper() not in ("ADMIN", "TEACHER", "USER"):
+            raise ValueError("Role must be ADMIN, TEACHER, or USER")
+        return v.upper()
 
 
 class UserUpdateRequest(BaseModel):

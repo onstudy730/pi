@@ -38,7 +38,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(
-        Enum("ADMIN", "USER", name="user_role"), default="USER", nullable=False
+        Enum("ADMIN", "TEACHER", "USER", name="user_role"), default="USER", nullable=False
     )
     department: Mapped[str | None] = mapped_column(String(100), nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -53,3 +53,5 @@ class User(Base):
     face_encodings = relationship("FaceEncoding", back_populates="user", cascade="all, delete-orphan")
     attendances = relationship("Attendance", back_populates="user", cascade="all, delete-orphan")
     refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
+    work_schedule = relationship("WorkSchedule", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    justifications = relationship("Justification", foreign_keys="Justification.user_id", back_populates="user", cascade="all, delete-orphan")

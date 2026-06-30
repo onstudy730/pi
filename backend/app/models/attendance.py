@@ -1,12 +1,7 @@
-"""Attendance ORM model for FaceAttend.
-
-Records daily check-in and check-out events with status tracking.
-"""
-
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import Date, DateTime, Enum, Float, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -14,20 +9,6 @@ from app.database import Base
 
 
 class Attendance(Base):
-    """Daily attendance record model.
-
-    Attributes:
-        id: Primary UUID.
-        user_id: Foreign key to users table.
-        date: Attendance date.
-        check_in: Check-in timestamp.
-        check_out: Check-out timestamp.
-        status: PRESENT, ABSENT, or LATE.
-        recognized_by: FACE or MANUAL.
-        notes: Optional notes.
-        created_at: Record creation timestamp.
-    """
-
     __tablename__ = "attendances"
 
     id: Mapped[str] = mapped_column(
@@ -35,6 +16,9 @@ class Attendance(Base):
     )
     user_id: Mapped[str] = mapped_column(
         UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    session_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("attendance_sessions.id", ondelete="SET NULL"), nullable=True, index=True
     )
     date: Mapped[date] = mapped_column(Date, nullable=False)
     check_in: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -45,6 +29,8 @@ class Attendance(Base):
     recognized_by: Mapped[str] = mapped_column(
         Enum("FACE", "MANUAL", name="recognition_method"), default="FACE", nullable=False
     )
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -55,3 +41,4 @@ class Attendance(Base):
     )
 
     user = relationship("User", back_populates="attendances")
+    session = relationship("AttendanceSession", back_populates="attendances")

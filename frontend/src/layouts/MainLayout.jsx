@@ -2,13 +2,29 @@ import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
-const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: '📊' },
-  { to: '/face-recognition', label: 'Reconnaissance', icon: '📷' },
-  { to: '/attendance', label: 'Pointages', icon: '📋' },
-  { to: '/reports', label: 'Rapports', icon: '📈' },
-  { to: '/users', label: 'Utilisateurs', icon: '👥', adminOnly: true },
-];
+const getNavItems = (role) => {
+  const items = [
+    { to: '/dashboard', label: 'Dashboard', icon: '📊' },
+  ];
+
+  if (role === 'ADMIN') {
+    items.push({ to: '/users', label: 'Utilisateurs', icon: '👥' });
+    items.push({ to: '/admin/import', label: 'Import Excel', icon: '📥' });
+    items.push({ to: '/attendance', label: 'Pointages', icon: '📋' });
+    items.push({ to: '/reports', label: 'Rapports', icon: '📈' });
+  } else if (role === 'TEACHER') {
+    items.push({ to: '/teacher/classes', label: 'Mes Classes', icon: '🏫' });
+    items.push({ to: '/face-recognition', label: 'Reconnaissance', icon: '📷' });
+    items.push({ to: '/attendance', label: 'Pointages', icon: '📋' });
+    items.push({ to: '/reports', label: 'Rapports', icon: '📈' });
+  } else {
+    items.push({ to: '/student/presence', label: 'Ma Présence', icon: '✅' });
+    items.push({ to: '/face-recognition', label: 'Reconnaissance', icon: '📷' });
+    items.push({ to: '/attendance', label: 'Mes Pointages', icon: '📋' });
+  }
+
+  return items;
+};
 
 const MainLayout = () => {
   const { user, logout } = useAuth();
@@ -19,6 +35,8 @@ const MainLayout = () => {
     logout();
     navigate('/login');
   };
+
+  const navItems = getNavItems(user?.role);
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -37,24 +55,22 @@ const MainLayout = () => {
           </button>
         </div>
         <nav className="mt-4 px-3 space-y-1">
-          {navItems
-            .filter((item) => !item.adminOnly || user?.role === 'ADMIN')
-            .map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-primary-50 text-primary-700'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`
-                }
-              >
-                <span>{item.icon}</span>
-                <span>{item.label}</span>
-              </NavLink>
-            ))}
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`
+              }
+            >
+              <span>{item.icon}</span>
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
         </nav>
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t">
           <div className="flex items-center justify-between">

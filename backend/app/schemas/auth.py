@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
@@ -15,7 +15,7 @@ class RegisterRequest(BaseModel):
         role: Optional role (default USER).
     """
 
-    email: EmailStr
+    email: str = Field(..., min_length=5, max_length=255)
     full_name: str = Field(..., min_length=1, max_length=255)
     password: str = Field(..., min_length=8, max_length=128)
     role: str = Field(default="USER")
@@ -24,8 +24,8 @@ class RegisterRequest(BaseModel):
     @classmethod
     def validate_role(cls, v: str) -> str:
         """Ensure role is valid."""
-        if v.upper() not in ("ADMIN", "USER"):
-            raise ValueError("Role must be ADMIN or USER")
+        if v.upper() not in ("ADMIN", "TEACHER", "USER"):
+            raise ValueError("Role must be ADMIN, TEACHER, or USER")
         return v.upper()
 
 
@@ -37,7 +37,7 @@ class LoginRequest(BaseModel):
         password: Plaintext password.
     """
 
-    email: EmailStr
+    email: str = Field(..., min_length=1)
     password: str = Field(..., min_length=1)
 
 

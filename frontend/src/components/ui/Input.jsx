@@ -1,20 +1,40 @@
 import React from 'react';
 
-const Input = ({ label, error, className = '', ...props }) => {
+const Input = ({ label, error, className = '', style, ...props }) => {
   return (
-    <div className={className}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
       {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--color-ink, #222)' }}>
           {label}
         </label>
       )}
       <input
-        className={`w-full border rounded-lg px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
-          error ? 'border-red-500' : 'border-gray-300'
-        }`}
+        className={className}
+        style={{
+          width: '100%',
+          padding: '10px 12px',
+          fontSize: '0.9375rem',
+          lineHeight: 1.4,
+          borderRadius: '6px',
+          border: error ? '1.5px solid var(--color-error, #c0392b)' : '1.5px solid var(--color-border, #e5e7eb)',
+          background: 'var(--color-bg, #fff)',
+          color: 'var(--color-ink, #222)',
+          outline: 'none',
+          transition: 'border-color 0.15s',
+          boxSizing: 'border-box',
+          ...style,
+        }}
+        onFocus={(e) => {
+          e.currentTarget.style.borderColor = error ? 'var(--color-error, #c0392b)' : 'var(--color-primary, #e04a30)'
+        }}
+        onBlur={(e) => {
+          e.currentTarget.style.borderColor = error ? 'var(--color-error, #c0392b)' : 'var(--color-border, #e5e7eb)'
+        }}
         {...props}
       />
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      {error && (
+        <span style={{ fontSize: '0.8125rem', color: 'var(--color-error, #c0392b)' }}>{error}</span>
+      )}
     </div>
   );
 };

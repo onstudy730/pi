@@ -109,6 +109,40 @@ async def recognize_face(
     return await face_service.recognize_face(db, content, settings.face_tolerance)
 
 
+@router.post("/{user_id}/encode", response_model=FaceUploadResponse, status_code=201)
+async def encode_face_for_user(
+    user_id: str,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FaceUploadResponse:
+    """Admin uploads a face photo to enroll a specific employee."""
+    if current_user.role != "ADMIN":
+        from fastapi import HTTPException, status as http_status
+        raise HTTPException(status_code=403, detail="Admin only")
+    if file.content_type not in ("image/jpeg", "image/png"):
+        from fastapi import HTTPException, status as http_status
+        raise HTTPException(status_code=400, detail="Only JPEG and PNG files are allowed")
+    from sqlalchemy import select as sa_select
+    target = (await db.execute(sa_select(User).where(User.id == user_id))).scalar_one_or_none()
+    if not target:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="User not found")
+    content = await file.read()
+    if len(content) > settings.max_upload_bytes:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="File too large")
+    encoding = await face_service.extract_encoding(content)
+    os.makedirs(settings.upload_dir, exist_ok=True)
+    ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    filename = f"face_{uuid.uuid4()}.{ext}"
+    filepath = os.path.join(settings.upload_dir, filename)
+    with open(filepath, "wb") as f:
+        f.write(content)
+    face_enc = await face_service.save_encoding(db, user_id, encoding, filepath)
+    return FaceUploadResponse(user_id=user_id, encoding_id=face_enc.id, face_detected=True, confidence=1.0)
+
+
 @router.get("/encodings/{user_id}", response_model=FaceEncodingListResponse)
 async def get_user_encodings(
     user_id: str,

@@ -3,5 +3,36 @@
 @tailwind utilities;
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Schibsted Grotesk', sans-serif;
+  background-color: #f4f2ec;
+  color: #21201c;
+}
+
+* { box-sizing: border-box; }
+
+.font-mono, .tabular { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+
+@keyframes scan {
+  0%   { top: 0; }
+  100% { top: 100%; }
+}
+.scan-line {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #46d6b4, transparent);
+  animation: scan 2s linear infinite;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.04); }
+}
+.face-bracket {
+  animation: pulse-ring 2s ease-in-out infinite;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid #15756b;
+  outline-offset: 1px;
 }

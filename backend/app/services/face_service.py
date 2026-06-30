@@ -5,6 +5,7 @@ and real-time face recognition against stored encodings using
 the face_recognition library (dlib backend).
 """
 
+import io
 import json
 import logging
 import os
@@ -59,7 +60,7 @@ async def extract_encoding(image_bytes: bytes) -> List[float]:
     """
     face_recognition = _get_face_recognition()
     try:
-        image = face_recognition.load_image_file(image_bytes)
+        image = face_recognition.load_image_file(io.BytesIO(image_bytes))
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -136,19 +137,19 @@ async def recognize_face(
     """
     face_recognition = _get_face_recognition()
     np = _get_numpy()
-    image = face_recognition.load_image_file(image_bytes)
+    image = face_recognition.load_image_file(io.BytesIO(image_bytes))
     face_locations = face_recognition.face_locations(image)
 
     if len(face_locations) == 0:
         return FaceRecognizeResponse(
             recognized=False,
-            message="Aucun visage détecté dans l'image",
+            message="No face detected in image",
             threshold=tolerance,
         )
     if len(face_locations) > 1:
         return FaceRecognizeResponse(
             recognized=False,
-            message="Plusieurs visages détectés",
+            message="Multiple faces detected",
             threshold=tolerance,
         )
 
@@ -156,7 +157,7 @@ async def recognize_face(
     if not input_encodings:
         return FaceRecognizeResponse(
             recognized=False,
-            message="Impossible de calculer l'encodage facial",
+            message="Could not compute face encoding",
             threshold=tolerance,
         )
 
@@ -168,7 +169,7 @@ async def recognize_face(
     if not stored_encodings:
         return FaceRecognizeResponse(
             recognized=False,
-            message="Aucun encodage de référence en base de données",
+            message="No reference encodings in database",
             threshold=tolerance,
         )
 
@@ -187,7 +188,7 @@ async def recognize_face(
     if not known_encodings:
         return FaceRecognizeResponse(
             recognized=False,
-            message="Aucun encodage valide trouvé",
+            message="No valid encodings found",
             threshold=tolerance,
         )
 
@@ -205,12 +206,12 @@ async def recognize_face(
             user_name=matched_user.full_name if matched_user else "Unknown",
             confidence=round(confidence, 4),
             threshold=tolerance,
-            message="Visage reconnu",
+            message="Face recognized",
         )
 
     return FaceRecognizeResponse(
         recognized=False,
-        message="Visage non identifié",
+        message="Face not identified",
         threshold=tolerance,
     )
 
